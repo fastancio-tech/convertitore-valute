@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Convertitore valute</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffd84a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f4f6f8);--soft:light-dark(#eceff2,#20272e);--mute:light-dark(#4a5560,#b4bec8);--line:light-dark(#7b8894,#7b8894);--sun:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:auto}
+section{padding:16px 20px}
+h1{font-size:24px;font-weight:800;line-height:1.1;margin:0 0 14px}
+h2{font-size:22px;font-weight:800;line-height:1.2;margin:0 0 8px}
+p{margin:0}
+label{display:block;font-weight:700;margin-bottom:4px}
+input,select,button{font:inherit;color:inherit;width:100%;min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:8px 14px}
+select{font-size:20px;font-weight:700}
+button{font-weight:800;cursor:pointer;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.6}
+:focus-visible{outline:4px solid #2f7df6;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+#importo{font-size:52px;font-weight:800;line-height:1.1;min-height:84px;margin-bottom:10px}
+#inverti{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+#inverti svg{width:26px;height:26px}
+.esito{background:var(--sun);color:#101418;padding-block:20px}
+.esito select{background:#fff;color:#101418;border-color:#101418;margin-top:12px;color-scheme:light}
+#risultato{font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;font-size:64px}
+</style>
+<section>
+  <h1>Convertitore valute</h1>
+  <label for="importo">Importo</label>
+  <input id="importo" inputmode="decimal" autocomplete="off" value="100">
+  <select id="da" aria-label="Valuta di partenza"></select>
+  <button id="inverti" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v15M3 15l4 4 4-4M17 20V5M13 9l4-4 4 4"/></svg>Inverti</button>
+</section>
+<section class="esito">
+  <p id="frase"></p>
+  <p id="risultato" aria-live="polite"></p>
+  <select id="a" aria-label="Valuta di arrivo"></select>
+</section>
+
+<style>
+#tabella{display:grid;gap:8px}
+#tabella button{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--soft);color:var(--ink);border-color:transparent;font-size:21px;font-variant-numeric:tabular-nums}
+#tabella span:first-child{font-weight:500}
+</style>
+<section>
+  <h2>Importi rapidi</h2>
+  <div id="tabella"></div>
+</section>
+
+<style>
+#cambio{font-size:21px;font-weight:800}
+#data,#nota,.aiuto{color:var(--mute);font-size:17px}
+#aggiorna{margin-top:12px}
+#nota{margin-top:8px}
+.mio{padding-bottom:40px}
+.mio .aiuto{margin-bottom:12px}
+</style>
+<section>
+  <h2>Cambio usato</h2>
+  <p id="cambio"></p>
+  <p id="data"></p>
+  <button id="aggiorna" type="button">Aggiorna i cambi</button>
+  <p id="nota" role="status"></p>
+</section>
+<section class="mio">
+  <h2>Il cambio del tuo sportello</h2>
+  <p class="aiuto">Banche e cambiavalute applicano un cambio diverso da quello BCE. Scrivilo qui per avere l'importo reale; lascia vuoto per usare la BCE.</p>
+  <label for="mio" id="etichettaMio"></label>
+  <input id="mio" inputmode="decimal" autocomplete="off">
+</section>
+</main>
+
+<script>
+{
+const NOMI={EUR:'Euro',PLN:'Złoty polacco',USD:'Dollaro USA',GBP:'Sterlina britannica',CHF:'Franco svizzero',CZK:'Corona ceca',DKK:'Corona danese',NOK:'Corona norvegese',SEK:'Corona svedese',HUF:'Fiorino ungherese',RON:'Leu romeno',ISK:'Corona islandese',TRY:'Lira turca',CNY:'Yuan cinese',HKD:'Dollaro di Hong Kong',JPY:'Yen giapponese',KRW:'Won sudcoreano',AUD:'Dollaro australiano',NZD:'Dollaro neozelandese',CAD:'Dollaro canadese',BRL:'Real brasiliano',MXN:'Peso messicano',INR:'Rupia indiana',IDR:'Rupia indonesiana',ILS:'Shekel israeliano',MYR:'Ringgit malese',PHP:'Peso filippino',SGD:'Dollaro di Singapore',THB:'Baht thailandese',ZAR:'Rand sudafricano'};
+// Unità di valuta per 1 euro, cambi di riferimento BCE
+const BASE={data:'2026-12-28',tassi:{AUD:1.6424,BRL:6.0621,CAD:1.5321,CHF:.9237,CNY:7.1355,CZK:24.518,DKK:7.4747,GBP:.83538,HKD:8.3699,HUF:365.85,IDR:19696.93,ILS:3.55,INR:99.8255,ISK:135.6,JPY:173.58,KRW:1430.08,MXN:21.3089,MYR:4.4496,NOK:10.6288,NZD:1.9853,PHP:68.815,PLN:4.443,RON:5.3487,SEK:11.2335,SGD:1.3892,THB:36.345,TRY:55.1446,USD:1.0677,ZAR:19.0743}};
+const CHIAVE='convertitore-valute';
+const $=i=>document.getElementById(i);
+let S={importo:'100',da:'PLN',a:'EUR',miei:{},cambi:BASE};
+
+function numero(t){
+  t=t.replace(/[\s\u00a0']/g,'');
+  if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');
+  else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
+  return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:NaN;
+}
+const soldi=n=>n.toLocaleString('it-IT',n>0&&n<.01?{maximumSignificantDigits:2}:{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
+const cifra=n=>n.toLocaleString('it-IT',{maximumFractionDigits:2,useGrouping:'always'});
+const tasso=n=>n.toLocaleString('it-IT',{maximumSignificantDigits:5});
+const perEuro=v=>v==='EUR'?1:S.cambi.tassi[v];
+const bce=()=>perEuro(S.a)/perEuro(S.da);
+const coppia=()=>S.da+S.a;
+function usato(){const m=numero(S.miei[coppia()]||'');return m>0?m:bce()}
+function salva(){try{localStorage.setItem(CHIAVE,JSON.stringify(S))}catch(e){}}
+
+function adatta(){
+  const r=$('risultato');let f=64;r.style.fontSize=f+'px';
+  while(r.scrollWidth>r.clientWidth&&f>26)r.style.fontSize=(f-=2)+'px';
+}
+function mostra(){
+  const n=numero(S.importo),t=usato(),mio=t!==bce();
+  $('frase').textContent=n>=0?cifra(n)+' '+S.da+' sono':'Scrivi un importo, per esempio 25,50';
+  $('risultato').textContent=n>=0?soldi(n*t)+' '+S.a:'–';
+  adatta();
+  const passi=perEuro(S.da)>=80?[500,1000,2000,5000,10000,50000]:[5,10,20,50,100,200];
+  [...$('tabella').children].forEach((b,i)=>{
+    b.dataset.v=passi[i];
+    b.children[0].textContent=cifra(passi[i])+' '+S.da;
+    b.children[1].textContent=soldi(passi[i]*t)+' '+S.a;
+  });
+  $('cambio').textContent='1 '+S.da+' = '+tasso(t)+' '+S.a;
+  const [y,m,d]=S.cambi.data.split('-').map(Number);
+  $('data').textContent=mio?'Cambio inserito da te. BCE: '+tasso(bce()):'Riferimento BCE del '+new Date(y,m-1,d).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+  $('etichettaMio').textContent='1 '+S.da+' vale, in '+S.a;
+  $('mio').placeholder=tasso(bce());
+}
+function riempi(){
+  $('importo').value=S.importo;$('da').value=S.da;$('a').value=S.a;$('mio').value=S.miei[coppia()]||'';
+  mostra();
+}
+function cambia(){salva();mostra()}
+
+function valida(q){
+  if(q?.base!=='EUR'||!/^\d{4}-\d\d-\d\d$/.test(q.date))return null;
+  const tassi={};
+  for(const k in BASE.tassi){if(!(typeof q.rates?.[k]==='number'&&q.rates[k]>0))return null;tassi[k]=q.rates[k]}
+  return{data:q.date,tassi};
+}
+let occupato=false;
+async function aggiorna(){
+  if(occupato)return;
+  occupato=true;$('aggiorna').disabled=true;$('nota').textContent='Aggiornamento in corso…';
+  try{
+    const r=await fetch('https://api.frankfurter.dev/v1/latest?base=EUR',{signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw 0;
+    const c=valida(await r.json());
+    if(!c)throw 0;
+    const nuovo=c.data>S.cambi.data;
+    if(c.data>=S.cambi.data)S.cambi=c;
+    cambia();
+    $('nota').textContent=nuovo?'Cambi aggiornati.':'Hai già i cambi più recenti.';
+  }catch(e){
+    $('nota').textContent='Aggiornamento non riuscito. Continuo con i cambi già salvati.';
+  }
+  occupato=false;$('aggiorna').disabled=false;
+}
+
+const opzioni=()=>Object.entries(NOMI).map(([k,n])=>new Option(k+' · '+n,k));
+$('da').append(...opzioni());$('a').append(...opzioni());
+for(let i=0;i<6;i++){const b=document.createElement('button');b.type='button';b.append(document.createElement('span'),document.createElement('span'));b.onclick=()=>{S.importo=b.dataset.v;$('importo').value=S.importo;cambia();scrollTo({top:0})};$('tabella').append(b)}
+$('importo').oninput=e=>{S.importo=e.target.value;cambia()};
+$('importo').onfocus=e=>e.target.select();
+$('mio').oninput=e=>{S.miei[coppia()]=e.target.value;cambia()};
+const scegli=(q,altro)=>e=>{const prima=S[q];S[q]=e.target.value;if(S[q]===S[altro])S[altro]=prima;salva();riempi()};
+$('da').onchange=scegli('da','a');$('a').onchange=scegli('a','da');
+$('inverti').onclick=()=>{[S.da,S.a]=[S.a,S.da];salva();riempi()};
+$('aggiorna').onclick=aggiorna;
+
+function avvia(){
+  let v=null;
+  try{v=JSON.parse(localStorage.getItem(CHIAVE))}catch(e){}
+  if(v&&NOMI[v.da]&&NOMI[v.a])S={...S,...v};
+  if(!S.cambi?.tassi||S.cambi.data<BASE.data)S.cambi=BASE;
+  riempi();
+  aggiorna();
+}
+avvia();
+const ro=new ResizeObserver(adatta);ro.observe(document.querySelector('main'));
+document.fonts?.ready.then(adatta);
+}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
